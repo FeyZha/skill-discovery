@@ -1,0 +1,14 @@
+{
+  "codex": {
+    "client": "Codex",
+    "folder": "~/.agents/skills/skill-advisor",
+    "gate_file": "~/.codex/AGENTS.md",
+    "ask": "Use a native single-choice question when available. Otherwise give a short numbered list. Put the purpose in the selectable label."
+  },
+  "antigravity": {
+    "client": "Antigravity",
+    "folder": "~/.gemini/config/skills/skill-advisor",
+    "gate_file": "~/.gemini/config/rules/skill-selection.md",
+    "ask": "Use a single-choice ask_question card when available. Put the purpose in each selectable label. Otherwise give a short numbered list."
+  }
+}
