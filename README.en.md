@@ -1,0 +1,80 @@
+# Skill Discovery
+
+[简体中文](README.md) · [Download ZIP](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip) · [Installation and recovery guide in Chinese](docs/安装与恢复.md)
+
+**Stop searching for skills. Let skills find you.**
+
+Ever finished a task and then remembered you had a skill for it?
+
+Describe what you need. Skill Discovery builds a local catalog from the AI skills you already have across different tools. Your assistant suggests one relevant skill, explains what it can do for this task, and waits for you to choose.
+
+**Windows preview 0.1.0-preview.2** · Requires Codex CLI. Gemini (Antigravity) is optional.
+
+## One request, no skill name
+
+In this test, a planning skill was available only in a temporary Antigravity directory. We asked Codex for help without naming the skill.
+
+> **You**
+>
+> Two of us are building a feedback tool next week. Last time one of us spent ages waiting, and our work still didn't fit together. Can you draft a plan for splitting the work and handing it off?
+
+**Codex** offered three choices.
+
+1. **Draft a plan showing what we can work on in parallel, what to hand over, and when to check that everything works together** (`demo-pair-plan`, recommended)
+2. Draft the plan without a skill.
+3. Show other options.
+
+The test script selected the first option. Only then did Codex read the skill's instructions and produce this draft.
+
+> - **Person A** collects feedback and gives B a few examples.
+> - **Person B** uses the examples to build the feedback list and status updates right away.
+> - **Wednesday at 15:30** — Test the full flow from submitting feedback to changing its status.
+
+The time appeared only in the skill instructions. Seeing it in the draft helped verify that Codex had used the skill from the other tool.
+
+*Translated and abridged from an isolated test with a fictional task and skill. The example skill is not included.*
+
+## Try it with your own skills
+
+1. [Download the source](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip) and unzip it. Open PowerShell in the folder containing `install.ps1`.
+2. Check that you have Python 3.10 or later and a working Codex CLI using the default `~/.codex` directory. Both installation modes require Codex CLI.
+3. Preview the rules without changing your configuration.
+
+~~~powershell
+.\install.ps1 -Client codex
+~~~
+
+Choose one command to install. The installer creates an isolated Python environment, downloads PyYAML, backs up files it will change, and builds your catalog.
+
+| Where you want suggestions | Install command |
+|---|---|
+| Codex only | `.\install.ps1 -Client codex -Apply` |
+| Codex and Antigravity | `.\install.ps1 -Client both -Apply` |
+
+Start a new conversation and describe a task in your own words. If a skill fits, you can use it, continue without it, or ask for alternatives. If nothing fits, the assistant should answer directly.
+
+**Automatic updates are opt-in.** Append `-AutoStart` to the install command to register a Windows logon task that updates your catalog when skills change. To refresh manually, run these commands from the project folder.
+
+~~~powershell
+$runtime = Join-Path $env:USERPROFILE '.local\share\skill-discovery'
+& "$runtime\venv\Scripts\python.exe" -B "$runtime\skill_pool.py" refresh
+& "$runtime\venv\Scripts\python.exe" -B tools\preview.py installed --compare
+~~~
+
+## See a fixed example offline
+
+Run this from the extracted folder to see how three people with different skills get different suggestions for the same picnic. It uses only Python, requires no login or network access, and does not scan your skills.
+
+~~~powershell
+python -B tools/demo.py --lang en
+~~~
+
+## What gets shared?
+
+- Even in Codex-only mode, the catalog can include skills found in other tools' user directories. Files stay in place. When names match, the current client's copy takes priority.
+- The catalog stays on your computer. Skill names, descriptions, and paths may reach your model provider when the assistant reads it.
+- Confirmation depends on the model following the rules. A skill may still require a specific client, tool, or separate file permission.
+
+[How it works (中文)](docs/工作原理.md) · [Security (中文)](SECURITY.md) · [Contributing (中文)](CONTRIBUTING.md) · [CI checks](https://github.com/FeyZha/skill-discovery/actions/workflows/check.yml)
+
+This project builds on Skill Advisor's two-step recommendation design. [Attribution](THIRD_PARTY_NOTICES.md) · [MIT](LICENSE)

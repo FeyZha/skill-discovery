@@ -8,7 +8,7 @@ import unittest
 
 
 class DemoTest(unittest.TestCase):
-    def test_synthetic_demo_runs_alone_and_leaves_no_files(self):
+    def run_isolated(self, *args):
         source = Path(__file__).resolve().parents[1] / "tools" / "demo.py"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -17,14 +17,17 @@ class DemoTest(unittest.TestCase):
             profile = root / "absent-profile"
             env = dict(os.environ, HOME=str(profile), USERPROFILE=str(profile), CODEX_HOME=str(profile))
             result = subprocess.run(
-                [sys.executable, "-I", "-S", "-B", "-X", "utf8", script.name],
+                [sys.executable, "-I", "-S", "-B", "-X", "utf8", script.name, *args],
                 cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                 encoding="utf-8", check=True, timeout=10,
             )
             self.assertEqual(list(root.iterdir()), [script])
             self.assertEqual(script.read_bytes(), source.read_bytes())
             self.assertEqual(result.stderr, "")
-        output = result.stdout
+        return result.stdout
+
+    def test_synthetic_demo_runs_alone_and_leaves_no_files(self):
+        output = self.run_isolated()
         self.assertIn("离线合成演示", output)
         self.assertIn("不调用模型", output)
         self.assertIn("不读取本机技能", output)
@@ -39,3 +42,18 @@ class DemoTest(unittest.TestCase):
         self.assertIn("总费用除以四", direct)
         self.assertNotIn("demo-", direct)
         self.assertNotIn("推荐）", direct)
+
+    def test_english_demo_runs_alone_and_explains_the_fixed_example(self):
+        output = self.run_isolated("--lang", "en")
+        self.assertTrue(output.isascii())
+        self.assertIn("fixed example", output)
+        self.assertIn("doesn't scan your skills", output)
+        self.assertIn("call a model", output)
+        self.assertEqual(output.count("Continue without a skill"), 2)
+        self.assertEqual(output.count("See other options"), 2)
+        self.assertRegex(output, r"1\. .*shopping list.*four.*demo-picnic-list")
+        self.assertRegex(output, r"1\. .*receipts.*owes you.*demo-split-bill")
+        self.assertIn("no matching skill", output)
+        self.assertIn("Divide the total by four", output)
+        self.assertIn("your installed skills", output)
+        self.assertIn("after you choose", output)
