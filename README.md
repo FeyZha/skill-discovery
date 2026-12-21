@@ -10,6 +10,23 @@
 
 **Windows 预览版 0.1.0-preview.2** · 实际使用需要 Codex CLI，可同时接入 Gemini（Antigravity）。
 
+## 复制给 Agent 安装
+
+把下面整段复制给能操作你电脑的 AI 助手，无需自己下载或敲命令。默认只接入 Codex，不开启后台自动更新。
+
+```text
+请在当前 Windows 账户下安装并验证 Skill Discovery。
+从 https://github.com/FeyZha/skill-discovery 下载 main 分支到新目录。
+阅读 README 和安装脚本，检查 Python 3.10+、Codex CLI 和默认目录 ~/.codex。
+保留个人指令和已有技能，不开启后台任务。环境不符、配置冲突或需要提权时停下说明。
+在项目根目录用 PowerShell 先预览，成功且无冲突后再运行第二条命令。
+.\install.ps1 -Client codex
+.\install.ps1 -Client codex -Apply
+请告诉我安装是否通过验证、发现了多少项技能、备份在哪里，再给我一句新对话试用示例。
+```
+
+如果也想在 Antigravity 里收到推荐，可在末尾加一句“请将两条命令中的 `-Client codex` 都换成 `-Client both`”。
+
 ## 不知道技能名，也能用上它
 
 这次测试只在临时的 Antigravity 目录里放了一份分工技能。我们在 Codex 里提出需求，没在问题里提技能名。
@@ -34,7 +51,7 @@
 
 *以上节选自隔离环境中的一次实测。任务和技能均为虚构，示例技能不随项目安装。*
 
-## 用自己的技能试一次
+## 手动安装
 
 1. [下载源码](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip)并解压。在含 `install.ps1` 的文件夹里打开 PowerShell。
 2. 准备 Python 3.10 或更新版本，以及使用默认 `~/.codex` 目录的 Codex CLI。两种安装方式都需要 Codex CLI。

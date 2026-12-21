@@ -10,6 +10,26 @@ Describe what you need. Skill Discovery builds a local catalog from the AI skill
 
 **Windows preview 0.1.0-preview.2** · Requires Codex CLI. Gemini (Antigravity) is optional.
 
+## Ask your agent to install it
+
+Copy the entire block into an AI assistant that can run commands on your PC. It sets up Codex only and leaves automatic updates off.
+
+```text
+Please install and verify Skill Discovery under my current Windows account.
+Download main from https://github.com/FeyZha/skill-discovery into a new folder.
+Read the README and installer. Check Python 3.10+, Codex CLI and the default ~/.codex path.
+Preserve my instructions and skills. Leave background tasks off.
+Stop and explain any conflicts, missing prerequisites or need for admin access.
+In PowerShell at the project root, run the preview first.
+Run the second command only if the preview succeeds and there are no conflicts.
+.\install.ps1 -Client codex
+.\install.ps1 -Client codex -Apply
+Check the result. Report success or failure, the skill count and backup location.
+Give me one prompt to try in a new chat.
+```
+
+To also get suggestions in Antigravity, append “Replace `-Client codex` with `-Client both` in both commands.”
+
 ## One request, no skill name
 
 In this test, a planning skill was available only in a temporary Antigravity directory. We asked Codex for help without naming the skill.
@@ -34,7 +54,7 @@ The time appeared only in the skill instructions. Seeing it in the draft helped 
 
 *Translated and abridged from an isolated test with a fictional task and skill. The example skill is not included.*
 
-## Try it with your own skills
+## Install manually
 
 1. [Download the source](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip) and unzip it. Open PowerShell in the folder containing `install.ps1`.
 2. Check that you have Python 3.10 or later and a working Codex CLI using the default `~/.codex` directory. Both installation modes require Codex CLI.
