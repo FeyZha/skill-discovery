@@ -8,7 +8,9 @@ Ever finished a task and then remembered you had a skill for it?
 
 Describe what you need. Skill Discovery builds a local catalog from the AI skills you already have across different tools. Your assistant suggests one relevant skill, explains what it can do for this task, and waits for you to choose.
 
-**Windows preview 0.1.0-preview.2** · Requires Codex CLI. Gemini (Antigravity) is optional.
+**Windows preview 0.1.0-preview.3** · Requires Codex CLI. Gemini (Antigravity) is optional.
+
+The assistant can offer a clear match using descriptions already in your session. If you request a method those descriptions do not cover, it checks the local catalog first. [Release notes in Chinese](CHANGELOG.md)
 
 ## Ask your agent to install it
 
@@ -71,6 +73,8 @@ Choose one command to install. The installer creates an isolated Python environm
 | Codex only | `.\install.ps1 -Client codex -Apply` |
 | Codex and Antigravity | `.\install.ps1 -Client both -Apply` |
 
+**Upgrading from an older version?** Run the full installer for the same clients. If you already enabled automatic updates, run `.\tools\watch_pool.ps1 -Action Restart` after installation so the existing background task loads the new code.
+
 Start a new conversation and describe a task in your own words. If a skill fits, you can use it, continue without it, or ask for alternatives. If nothing fits, the assistant should answer directly.
 
 **Automatic updates are opt-in.** Append `-AutoStart` to the install command to register a Windows logon task that updates your catalog when skills change. To refresh manually, run these commands from the project folder.
@@ -92,7 +96,8 @@ python -B tools/demo.py --lang en
 ## What gets shared?
 
 - Even in Codex-only mode, the catalog can include skills found in other tools' user directories. Files stay in place. When names match, the current client's copy takes priority.
-- The catalog stays on your computer. Skill names, descriptions, and paths may reach your model provider when the assistant reads it.
+- If one available skill in the current session clearly fits your goal and main concern, the assistant can offer it immediately. It checks the recommendation rules and `match.md` when the fit is unclear, when manual skills, other clients or specialized formats and workflows are involved, or when you ask for alternatives.
+- The catalogs stay on your computer. The matching list omits file paths. The assistant can check `catalog.md` for missing descriptions or to locate a skill after you select it. Skill names, descriptions and paths may reach your model provider.
 - Confirmation depends on the model following the rules. A skill may still require a specific client, tool, or separate file permission.
 
 [How it works (中文)](docs/工作原理.md) · [Security (中文)](SECURITY.md) · [Contributing (中文)](CONTRIBUTING.md) · [CI checks](https://github.com/FeyZha/skill-discovery/actions/workflows/check.yml)

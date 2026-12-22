@@ -9,10 +9,10 @@ import re
 
 if __package__:
     from .preview import compare, render
-    from .skill_pool import CLIENTS, STATE, catalog, codex_skills, installed_clients, inventory, publish
+    from .skill_pool import CLIENTS, STATE, catalog, codex_skills, installed_clients, inventory, match_catalog, publish
 else:
     from preview import compare, render
-    from skill_pool import CLIENTS, STATE, catalog, codex_skills, installed_clients, inventory, publish
+    from skill_pool import CLIENTS, STATE, catalog, codex_skills, installed_clients, inventory, match_catalog, publish
 
 START = "<!-- skill-advisor:start -->"
 END = "<!-- skill-advisor:end -->"
@@ -23,6 +23,11 @@ def locations(cli):
     cfg, _, _ = render(cli)
     top = Path(cfg["folder"]).expanduser()
     return Path(cfg["gate_file"]).expanduser(), top / "SKILL.md", top / "references/catalog.md"
+
+
+def managed_files(cli):
+    entry, advisor, view = locations(cli)
+    return entry, advisor, view, view.with_name("match.md")
 
 
 def targets(home, client, rules_only):
@@ -61,7 +66,7 @@ def allowed(home):
     state = home / STATE
     paths = {state / name for name in ("clients.json", "pool.json", "skill_pool.py")}
     for cli in CLIENTS:
-        paths.update(locations(cli))
+        paths.update(managed_files(cli))
     return {p.relative_to(home).as_posix(): p for p in paths}
 
 
@@ -154,18 +159,18 @@ def install(*, rules_only=False, client=None):
     if os.environ.get("CODEX_HOME") and Path(os.environ["CODEX_HOME"]).resolve() != (home / ".codex").resolve():
         raise ValueError("This preview only manages the default ~/.codex location")
     selected = targets(home, client, rules_only)
-    paths = [path for cli in selected for path in locations(cli)[:2 if rules_only else 3]]
+    paths = [path for cli in selected for path in managed_files(cli)[:2 if rules_only else None]]
     if not rules_only:
         paths += [state / n for n in ("clients.json", "pool.json", "skill_pool.py")]
     previous = snapshot(home, paths)
     files = {}
     for cli in selected:
-        entry, advisor, view = locations(cli)
+        entry, advisor, view, match = managed_files(cli)
         _, gate, flow = render(cli)
         if rules_only and previous[advisor] is None:
             raise ValueError(f"{cli}: --rules-only requires an installed advisor")
         files[entry] = gate_bytes(previous[entry], gate, cli,
-                                  existing=advisor.exists() or view.exists(), required=rules_only)
+                                  existing=advisor.exists() or view.exists() or match.exists(), required=rules_only)
         files[advisor] = (flow + "\n").encode()
 
     if rules_only:
@@ -180,11 +185,13 @@ def install(*, rules_only=False, client=None):
         files[state / "skill_pool.py"] = Path(__file__).with_name("skill_pool.py").read_bytes()
         files[state / "pool.json"] = json.dumps({"skills": skills}, ensure_ascii=False, indent=2).encode()
         for cli in selected:
-            files[locations(cli)[2]] = catalog(skills, CLIENTS[cli][0]).encode()
+            _, _, view, match = managed_files(cli)
+            files[view] = catalog(skills, CLIENTS[cli][0]).encode()
+            files[match] = match_catalog(skills, CLIENTS[cli][0]).encode()
 
     def verify():
         for cli in selected:
-            compare(cli, skills)
+            compare(cli, skills, allow_legacy=rules_only)
 
     return apply_files(home, previous, files, verify)
 
@@ -204,7 +211,7 @@ def main():
             if args.restore:
                 parser.error("Add --apply to restore")
             for cli in targets(Path.home(), args.client, args.rules_only):
-                print(cli, *locations(cli)[:2 if args.rules_only else 3], sep="\n  ")
+                print(cli, *managed_files(cli)[:2 if args.rules_only else None], sep="\n  ")
             if not args.rules_only:
                 print(Path.home() / STATE)
             print("Preview only. To install, add --apply.")

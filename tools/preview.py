@@ -15,19 +15,20 @@ def render(cli):
     client = json.loads(read("clients.json"))[cli]
     folder = client["folder"]
     gate = read("gate.md").format(
+        ask=client["ask"],
         advisor=f"`{folder}/SKILL.md`",
-        catalog=f"`{folder}/references/catalog.md`",
+        catalog=f"`{folder}/references/match.md`",
     )
     body = read("advisor.md.in").format(cli=cli, **client)
     return client, gate, body
 
 
-def compare(cli, skills=None):
+def compare(cli, skills=None, *, allow_legacy=False):
     """Check deployed prompts and the catalog against this user's actual skills."""
     if __package__:
-        from .skill_pool import STATE, catalog
+        from .skill_pool import STATE, catalog, match_catalog
     else:
-        from skill_pool import STATE, catalog
+        from skill_pool import STATE, catalog, match_catalog
     if skills is None:
         skills = json.loads((Path.home() / STATE / "pool.json").read_text(encoding="utf-8"))["skills"]
     client, expected, advisor = render(cli)
@@ -45,6 +46,12 @@ def compare(cli, skills=None):
     source = "codex" if cli == "codex" else "gemini"
     if content != catalog(skills, source):
         failures.append("目录与共享池不一致")
+    match = top / "references/match.md"
+    if match.is_file():
+        if match.read_text(encoding="utf-8-sig") != match_catalog(skills, source):
+            failures.append("推荐目录与共享池不一致")
+    elif not allow_legacy:
+        failures.append("缺少推荐目录 match.md")
     lines = content.splitlines()
     names = re.findall(r"^- \*\*([^*]+)\*\*:", "\n".join(lines), re.M)
     manual = {name for name, skill in skills.items() if skill["manual"]}
@@ -57,7 +64,8 @@ def compare(cli, skills=None):
         failures.append("目录包含推荐器本身")
     if failures:
         raise ValueError(f"{cli} 与仓库不同：{'、'.join(failures)}")
-    print(f"{cli} 入口、流程、目录一致，共 {len(names)} 项，其中手动 {len(manual)} 项")
+    detail = "已校验推荐目录" if match.is_file() else "旧版目录，需完整升级"
+    print(f"{cli} 入口、流程、目录一致，共 {len(names)} 项，其中手动 {len(manual)} 项，{detail}")
     return set(names)
 
 

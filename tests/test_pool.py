@@ -8,6 +8,33 @@ from tools.skill_pool import refresh
 
 
 class PoolTest(unittest.TestCase):
+    def test_match_view_uses_session_names_without_hiding_other_sources(self):
+        from tools.skill_pool import match_catalog
+
+        native = self.add(".agents/skills", "shape-guide")
+        self.add(".gemini/config/skills", "shape-guide", "Gemini shape instructions")
+        portable = self.add(".pi/agent/skills", "pi-cards", "Arrange picture cards")
+        rows = [dict(name="shape-guide", path=str(native), enabled=True, scope="user",
+                     description="Codex shape instructions", pluginId=None)]
+        skills = refresh(self.home, codex_rows=rows)["skills"]
+        codex, gemini = [path.read_text(encoding="utf-8") for path in self.matches]
+        for client, text in [("codex", codex), ("gemini", gemini)]:
+            self.assertEqual(text, match_catalog(skills, client))
+            self.assertEqual(text.count("shape-guide"), 1)
+            self.assertIn("**pi-cards**", text)
+            self.assertIn("Arrange picture cards", text)
+            self.assertNotIn("PRIVATE_BODY", text)
+            self.assertNotIn("/SKILL.md", text)
+            self.assertNotIn("Codex shape instructions", text)
+        self.assertNotIn("**shape-guide**", codex)
+        self.assertNotIn("Gemini shape instructions", codex)
+        self.assertIn("**shape-guide**", gemini)
+        self.assertIn("Gemini shape instructions", gemini)
+        fallback = self.views[0].read_text(encoding="utf-8")
+        self.assertIn("Codex shape instructions", fallback)
+        for path in (native, portable):
+            self.assertIn(path.relative_to(self.home).as_posix(), fallback)
+
     def test_disabled_path_cannot_win_via_a_shared_folder_when_another_copy_is_active(self):
         good = self.add(".agents/skills", "labels")
         old = self.add(".codex/skills", "labels", "parked copy")
@@ -42,13 +69,17 @@ class PoolTest(unittest.TestCase):
         def wait_for(active):
             for _ in range(60):
                 if all(p.exists() and ("**fresh**" in p.read_text(encoding="utf-8")) == active
-                       for p in self.views):
+                       for p in self.views + self.matches):
                     return
                 time.sleep(.05)
             self.fail(f"missed update: {active}")
 
         wait_for(False)
         self.add(".gemini/config/skills", "fresh")
+        wait_for(True)
+        self.matches[0].write_text("damaged", encoding="utf-8")
+        wait_for(True)
+        self.matches[1].unlink()
         wait_for(True)
         (self.home / ".local/share/skill-discovery/settings.json").write_text('{"disabled":["fresh"]}')
         wait_for(False)
@@ -96,6 +127,10 @@ class PoolTest(unittest.TestCase):
         rows = [dict(name="parked", enabled=False, path=str(path), scope="user", pluginId=None)]
         state = refresh(self.home, codex_rows=rows)
         self.assertEqual(set(state["skills"]), {"useful"})
+        for match in self.matches:
+            text = match.read_text(encoding="utf-8")
+            self.assertNotIn("parked", text)
+            self.assertIn("**useful**", text)
 
     def test_one_entry_preserves_local_paths_and_manual_flag_across_sources(self):
         a = self.add(".agents/skills", "cards")
@@ -114,6 +149,11 @@ class PoolTest(unittest.TestCase):
             self.assertIn("手动", txt)
             self.assertIn(wanted.relative_to(self.home).as_posix(), txt)
             self.assertNotIn("obsolete", txt)
+            compact = view.with_name("match.md").read_text(encoding="utf-8")
+            self.assertEqual(compact.count("**cards**"), 1)
+            self.assertIn("make index cards", compact)
+            self.assertNotIn(wanted.relative_to(self.home).as_posix(), compact)
+            self.assertNotIn("obsolete", compact)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -121,6 +161,7 @@ class PoolTest(unittest.TestCase):
         self.home = Path(tmp.name)
         self.views = [self.home / path / "skill-advisor/references/catalog.md"
                       for path in (".agents/skills", ".gemini/config/skills")]
+        self.matches = [view.with_name("match.md") for view in self.views]
 
     def add(self, folder, name, description="make index cards"):
         path = self.home / folder / name / "SKILL.md"

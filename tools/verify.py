@@ -25,9 +25,9 @@ def verify(root):
         if any(not path.startswith("~/") or ".." in path.split("/")
                for path in (folder, config["gate_file"])):
             raise ValueError("Client paths must use the current user's home")
-        catalog = f"{folder}/references/catalog.md"
+        catalog = f"{folder}/references/match.md"
         gate = (rules / "gate.md").read_text(encoding="utf-8").format(
-            advisor=f"{folder}/SKILL.md", catalog=catalog)
+            advisor=f"{folder}/SKILL.md", catalog=catalog, ask=config["ask"])
         flow = (rules / "advisor.md.in").read_text(encoding="utf-8").format(cli=cli, **config)
         if catalog not in gate or config["client"] not in flow:
             raise ValueError(f"Invalid recommendation template for {cli}")

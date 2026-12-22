@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import install_pool
-from tools.skill_pool import STATE, refresh
+from tools.skill_pool import STATE, match_catalog, refresh
 
 
 class UserIsolationTest(unittest.TestCase):
@@ -30,7 +30,8 @@ class UserIsolationTest(unittest.TestCase):
             self.assertEqual(Path("~").expanduser(), home)
             self.assertEqual(Path(os.environ["CODEX_HOME"]), codex)
             for client in ("codex", "antigravity"):
-                for path in install_pool.locations(client):
+                paths = install_pool.locations(client)
+                for path in (*paths, paths[2].with_name("match.md")):
                     self.assertTrue(path.resolve().is_relative_to(home.resolve()))
             yield
 
@@ -44,12 +45,19 @@ class UserIsolationTest(unittest.TestCase):
         with self.profile(home), patch.object(install_pool, "codex_skills", return_value=rows):
             install_pool.install(client="both")
 
-    def check_user(self, home, expected):
+    def check_user(self, home, expected, *, absent=()):
         with self.profile(home):
             pool = json.loads((home / STATE / "pool.json").read_text(encoding="utf-8"))["skills"]
             self.assertEqual(set(pool), set(expected))
             for client in ("codex", "antigravity"):
-                view = install_pool.locations(client)[2].read_text(encoding="utf-8")
+                catalog = install_pool.locations(client)[2]
+                view = catalog.read_text(encoding="utf-8")
+                compact = catalog.with_name("match.md").read_text(encoding="utf-8")
+                source = "codex" if client == "codex" else "gemini"
+                self.assertEqual(compact, match_catalog(pool, source))
+                for value in absent:
+                    self.assertNotIn(value, compact)
+                    self.assertNotIn(value, view)
                 self.assertEqual(view.count("- **"), len(expected))
                 for name, (path, description, manual) in expected.items():
                     self.assertEqual(pool[name]["manual"], manual)
@@ -58,6 +66,13 @@ class UserIsolationTest(unittest.TestCase):
                     relative = "~/" + path.relative_to(home).as_posix()
                     self.assertEqual(sources[0]["path"], relative)
                     self.assertEqual(sources[0]["description"], description)
+                    self.assertIn(name, compact)
+                    self.assertNotIn(relative, compact)
+                    self.assertNotIn(str(path), compact)
+                    if client == "codex" and "codex" in pool[name]["sources"] and not manual:
+                        self.assertNotIn(description, compact)
+                    else:
+                        self.assertIn(description, compact)
                     line, = [s for s in view.splitlines() if f"**{name}**" in s]
                     self.assertIn(relative, line)
                     self.assertIn(description, line)
@@ -77,19 +92,34 @@ class UserIsolationTest(unittest.TestCase):
         b = {name: (jam, "Sort jars by fruit", False)}
         self.install(self.a, rows)
         self.install(self.b, [])
-        self.check_user(self.a, a)
-        self.check_user(self.b, b)
+        self.check_user(self.a, a, absent=("Sort jars by fruit",))
+        self.check_user(self.b, b, absent=("Sort seeds by planting date", "herb-beds"))
 
         (self.a / STATE / "settings.json").write_text(json.dumps({"disabled": [name]}))
         herbs.unlink()
         bulbs = self.add(self.a, ".gemini/config/skills", "bulb-box", "Count flower bulbs")
         with self.profile(self.a):
             refresh(self.a, codex_rows=rows)
-        self.check_user(self.a, {"bulb-box": (bulbs, "Count flower bulbs", False)})
-        self.check_user(self.b, b)
+        self.check_user(self.a, {"bulb-box": (bulbs, "Count flower bulbs", False)},
+                        absent=(name, "herb-beds"))
+        self.check_user(self.b, b, absent=("bulb-box", "Sort seeds by planting date"))
         with self.profile(self.b):
             refresh(self.b, codex_rows=[])
-        self.check_user(self.b, b)
+        self.check_user(self.b, b, absent=("bulb-box", "Sort seeds by planting date"))
+
+    def test_name_only_entries_are_private_to_their_codex_profile(self):
+        name, description = "seed-chart", "Plot planting dates"
+        path = self.add(self.a, ".codex/skills", name, description)
+        rows = [dict(name=name, path=str(path), description=description,
+                     scope="user", enabled=True, pluginId=None)]
+        self.install(self.a, rows)
+        self.install(self.b, [])
+        self.check_user(self.a, {name: (path, description, False)})
+        self.check_user(self.b, {}, absent=(name, description))
+        with self.profile(self.a):
+            refresh(self.a, codex_rows=[])
+        self.check_user(self.a, {}, absent=(name, description))
+        self.check_user(self.b, {}, absent=(name, description))
 
     def test_empty_install_has_no_preloaded_choices(self):
         self.install(self.a, [])

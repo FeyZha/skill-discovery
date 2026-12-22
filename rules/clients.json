@@ -3,7 +3,7 @@
     "client": "Codex",
     "folder": "~/.agents/skills/skill-advisor",
     "gate_file": "~/.codex/AGENTS.md",
-    "ask": "Use a native single-choice question when available. Otherwise give a short numbered list. Put the purpose in the selectable label."
+    "ask": "Use a native single-choice question if it can pause for the answer. If it returns immediately or is unavailable, put the question and three numbered options in a single final message. Put the purpose in the selectable label."
   },
   "antigravity": {
     "client": "Antigravity",
