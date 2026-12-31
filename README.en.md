@@ -6,11 +6,11 @@
 
 Ever finished a task and then remembered you had a skill for it?
 
-Describe what you need. Skill Discovery builds a local catalog from the AI skills you already have across different tools. Your assistant suggests one relevant skill, explains what it can do for this task, and waits for you to choose.
+Describe what you need. Skill Discovery builds a local catalog from the AI skills you already have across different tools. When multiple distinct approaches fit, your assistant shows 2–3 options and waits for your choice; when one clear low-risk skill fits, it runs directly and notes the skill used, while high-cost or out-of-scope skills still ask for a concise one-sentence confirmation first.
 
-**Windows preview 0.1.0-preview.3** · Requires Codex CLI. Gemini (Antigravity) is optional.
+**Windows preview 0.1.0-preview.4** · Requires Codex CLI. Gemini (Antigravity) is optional.
 
-The assistant can offer a clear match using descriptions already in your session. If you request a method those descriptions do not cover, it checks the local catalog first. [Release notes in Chinese](CHANGELOG.md)
+This release routes by decision value and risk boundary: clear single-skill matches no longer stall on a one-item confirmation menu, while exploratory tasks surface 2–3 distinct options and high-cost or out-of-scope single skills ask in one sentence first. [Release notes in Chinese](CHANGELOG.md)
 
 ## Ask your agent to install it
 
@@ -96,7 +96,7 @@ python -B tools/demo.py --lang en
 ## What gets shared?
 
 - Even in Codex-only mode, the catalog can include skills found in other tools' user directories. Files stay in place. When names match, the current client's copy takes priority.
-- If one available skill in the current session clearly fits your goal and main concern, the assistant can offer it immediately. It checks the recommendation rules and `match.md` when the fit is unclear, when manual skills, other clients or specialized formats and workflows are involved, or when you ask for alternatives.
+- When descriptions already in the current session clearly match, the assistant decides immediately: a single low-risk skill runs directly with brief disclosure, multiple distinct paths show 2–3 choices, and a single high-cost or out-of-scope skill asks for a concise one-sentence confirmation. It checks the recommendation rules and `match.md` when the fit is unclear, when manual skills, other clients, or specialized formats and workflows are involved, or when you ask for alternatives.
 - The catalogs stay on your computer. The matching list omits file paths. The assistant can check `catalog.md` for missing descriptions or to locate a skill after you select it. Skill names, descriptions and paths may reach your model provider.
 - Confirmation depends on the model following the rules. A skill may still require a specific client, tool, or separate file permission.
 
