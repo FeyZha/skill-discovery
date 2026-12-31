@@ -31,47 +31,37 @@
 
 > **环境要求：** Windows · Python 3.10+ · 使用默认 `~/.codex` 目录的 Codex CLI（可选同时接入 Antigravity）。
 
-把下面整段指令直接复制给能操作你电脑的 AI 编程助手即可完成安装与校验（默认只接入 Codex，不开启后台任务）：
+直接对你的 AI 编程助手说一句话即可：
 
 ```text
-请在当前 Windows 账户下安装并验证 Skill Discovery。
-从 https://github.com/FeyZha/skill-discovery 下载 main 分支到新目录。
-阅读 README 和安装脚本，检查 Python 3.10+、Codex CLI 和默认目录 ~/.codex。
-保留个人指令和已有技能，不开启后台任务。环境不符、配置冲突或需要提权时停下说明。
-在项目根目录用 PowerShell 先预览，成功且无冲突后再运行第二条命令：
-.\install.ps1 -Client codex
-.\install.ps1 -Client codex -Apply
-请告诉我安装是否通过验证、发现了多少项技能、备份在哪里，再给我一句新对话试用示例。
+帮我从 https://github.com/FeyZha/skill-discovery 安装 Skill Discovery。
 ```
 
-如果也想在 **Antigravity** 中启用，在末尾加一句：
-`请将两条命令中的 -Client codex 都换成 -Client both。`
+需要同时接入 **Antigravity（Gemini）**？说：`帮我从 https://github.com/FeyZha/skill-discovery 给 Codex 和 Antigravity 安装 Skill Discovery。`
+
+安装脚本会自动检查环境、保留原有配置、带校验和备份修改文件，且默认不开启后台任务。
 
 <details>
-<summary><strong>手动 PowerShell 安装、升级与刷新命令</strong></summary>
+<summary><strong>手动 PowerShell 命令（安装、升级与刷新）</strong></summary>
 
-1. [下载源码 ZIP](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip) 并解压，在含 `install.ps1` 的目录打开 PowerShell。
-2. 先预览变更（不写入配置）：
-   ```powershell
-   .\install.ps1 -Client codex
-   ```
-3. 执行安装：
-   - 仅 Codex：`.\install.ps1 -Client codex -Apply`
-   - Codex + Antigravity：`.\install.ps1 -Client both -Apply`
-   - 如需随技能变动自动刷新，在命令末尾加 `-AutoStart`。
-4. 从旧版升级：
-   ```powershell
-   .\install.ps1
-   .\install.ps1 -Apply
-   # 若之前开启过自动更新：
-   .\tools\watch_pool.ps1 -Action Restart
-   ```
-5. 未开启自动更新时手动刷新名单：
-   ```powershell
-   $runtime = Join-Path $env:USERPROFILE '.local\share\skill-discovery'
-   & "$runtime\venv\Scripts\python.exe" -B "$runtime\skill_pool.py" refresh
-   & "$runtime\venv\Scripts\python.exe" -B tools\preview.py installed --compare
-   ```
+克隆仓库或[下载源码 ZIP](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip) 解压后，在项目根目录运行：
+
+```powershell
+# 预览变更（不写入配置）
+.\install.ps1 -Client codex
+
+# 仅安装 Codex（双端接入改用 -Client both）
+.\install.ps1 -Client codex -Apply
+```
+
+- **可选自动刷新**：在安装命令末尾加 `-AutoStart`。
+- **从旧版升级**：依次运行 `.\install.ps1` 与 `.\install.ps1 -Apply`（若曾开启自动更新，再运行 `.\tools\watch_pool.ps1 -Action Restart`）。
+- **手动刷新名单**：
+  ```powershell
+  $runtime = Join-Path $env:USERPROFILE '.local\share\skill-discovery'
+  & "$runtime\venv\Scripts\python.exe" -B "$runtime\skill_pool.py" refresh
+  & "$runtime\venv\Scripts\python.exe" -B tools\preview.py installed --compare
+  ```
 
 更多自定义技能目录、排除项和一键回退步骤见 [安装与恢复](docs/安装与恢复.md)。
 

@@ -29,50 +29,39 @@ Have dozens of AI skills installed across tools, yet only remember the right one
 
 ## Install with an AI Agent
 
-> **Requirements:** Windows · Python 3.10+ · Working Codex CLI using default `~/.codex` (Antigravity optional).
+> **Requirements:** Windows · Python 3.10+ · Codex CLI using default `~/.codex` (Antigravity optional).
 
-Copy the prompt below into any AI coding agent that can run commands on your PC. It installs Skill Discovery for **Codex** with automatic background updates left off:
+Tell your AI coding agent:
 
 ```text
-Please install and verify Skill Discovery under my current Windows account.
-Download main from https://github.com/FeyZha/skill-discovery into a new folder.
-Read the README and installer, then check Python 3.10+, Codex CLI, and the default ~/.codex directory.
-Preserve my existing instructions and skills, and leave background tasks off.
-Stop and explain if there are missing prerequisites, conflicts, or admin permission requirements.
-In PowerShell at the project root, run the preview first, and only run the install if preview succeeds with no conflicts:
-.\install.ps1 -Client codex
-.\install.ps1 -Client codex -Apply
-Report whether verification passed, how many skills were discovered, where the backup is saved, and give me one example prompt to try in a new chat.
+Install Skill Discovery from https://github.com/FeyZha/skill-discovery
 ```
 
-To enable recommendations in **both Codex and Antigravity**, add one line at the end:
-`Replace -Client codex with -Client both in both commands.`
+Want **Antigravity (Gemini)** too? Say: `Install Skill Discovery from https://github.com/FeyZha/skill-discovery for both Codex and Antigravity.`
+
+The installer automatically checks prerequisites, backs up modified files, preserves existing instructions, and leaves background tasks off by default.
 
 <details>
-<summary><strong>Manual PowerShell installation, upgrade, and refresh commands</strong></summary>
+<summary><strong>Manual PowerShell commands (install, upgrade, refresh)</strong></summary>
 
-1. [Download the source ZIP](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip), extract it, and open PowerShell in the folder containing `install.ps1`.
-2. Preview changes (no files written):
-   ```powershell
-   .\install.ps1 -Client codex
-   ```
-3. Install:
-   - Codex only: `.\install.ps1 -Client codex -Apply`
-   - Codex + Antigravity: `.\install.ps1 -Client both -Apply`
-   - Add `-AutoStart` to register an optional Windows logon watcher that refreshes the pool when skills change.
-4. Upgrade from an older preview:
-   ```powershell
-   .\install.ps1
-   .\install.ps1 -Apply
-   # If you previously enabled AutoStart:
-   .\tools\watch_pool.ps1 -Action Restart
-   ```
-5. Refresh manually without AutoStart:
-   ```powershell
-   $runtime = Join-Path $env:USERPROFILE '.local\share\skill-discovery'
-   & "$runtime\venv\Scripts\python.exe" -B "$runtime\skill_pool.py" refresh
-   & "$runtime\venv\Scripts\python.exe" -B tools\preview.py installed --compare
-   ```
+Clone or [download the ZIP](https://github.com/FeyZha/skill-discovery/archive/refs/heads/main.zip), then run in PowerShell from the repo root:
+
+```powershell
+# Preview changes (no files written)
+.\install.ps1 -Client codex
+
+# Install for Codex only (use -Client both for Codex + Antigravity)
+.\install.ps1 -Client codex -Apply
+```
+
+- **Auto-refresh on logon (optional):** append `-AutoStart`.
+- **Upgrade from an older preview:** run `.\install.ps1` then `.\install.ps1 -Apply` (and `.\tools\watch_pool.ps1 -Action Restart` if AutoStart was enabled).
+- **Manual refresh without AutoStart:**
+  ```powershell
+  $runtime = Join-Path $env:USERPROFILE '.local\share\skill-discovery'
+  & "$runtime\venv\Scripts\python.exe" -B "$runtime\skill_pool.py" refresh
+  & "$runtime\venv\Scripts\python.exe" -B tools\preview.py installed --compare
+  ```
 
 See [Installation & Recovery (中文)](docs/安装与恢复.md) for custom skill folders, exclusions, and rollback.
 
