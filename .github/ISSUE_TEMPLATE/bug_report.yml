@@ -1,0 +1,38 @@
+name: Bug report
+description: Report unexpected routing, installer, or skill-pool behavior
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please use fictional prompts and **do not** include personal file paths, tokens, real skill catalogs, or private transcripts.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the unexpected behavior and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Windows version, Python version, and Codex CLI / Antigravity version.
+      placeholder: "Windows 11, Python 3.12, Codex CLI x.y.z"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Steps or a fictional prompt that reproduces the issue.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I confirmed this report contains no secrets, personal paths, private chat logs, or local backup files.
+          required: true

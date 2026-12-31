@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to skill discovery, routing, or client support
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the workflow friction or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you would like Skill Discovery to behave.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Relevant client (Codex, Antigravity, etc.) or example scenarios.
+    validations:
+      required: false
